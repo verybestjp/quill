@@ -2,13 +2,22 @@ import { EventEmitter } from 'eventemitter3';
 import logger from './logger.js';
 const debug = logger('quill:events');
 const EVENTS = ['selectionchange', 'mousedown', 'mouseup', 'click'];
+// 破棄されたエディタを登録が掴み続けないよう WeakRef で持つ
 const EMITTERS = [];
 EVENTS.forEach(eventName => {
   document.addEventListener(eventName, function () {
     for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
       args[_key] = arguments[_key];
     }
-    EMITTERS.forEach(em => {
+    EMITTERS.slice().forEach(ref => {
+      const em = ref.deref();
+      if (!em) {
+        // 破棄済みのエディタは登録から外す
+        EMITTERS.splice(EMITTERS.indexOf(ref), 1);
+        return;
+      }
+      // DOM から外れているエディタには配らない（本家の .ql-container 検索と同じ挙動）
+      if (em.container && !em.container.isConnected) return;
       em.handleDOM(...args);
     });
   });
@@ -34,16 +43,23 @@ class Emitter extends EventEmitter {
     SILENT: 'silent',
     USER: 'user'
   };
+  container = null;
   constructor() {
     super();
     this.domListeners = {};
     this.on('error', debug.error);
   }
   connect() {
-    EMITTERS.push(this);
+    let container = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : null;
+    this.container = container;
+    if (EMITTERS.some(ref => ref.deref() === this)) return;
+    EMITTERS.push(new WeakRef(this));
   }
   disconnect() {
-    EMITTERS.splice(EMITTERS.indexOf(this), 1);
+    const index = EMITTERS.findIndex(ref => ref.deref() === this);
+    // 未登録のときに splice(-1, 1) で他のエディタの登録を外さない
+    if (index === -1) return;
+    EMITTERS.splice(index, 1);
   }
   emit() {
     for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {

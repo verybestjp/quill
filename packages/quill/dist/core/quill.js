@@ -40,7 +40,7 @@ class Quill {
   };
   static events = Emitter.events;
   static sources = Emitter.sources;
-  static version = typeof "2.0.10" === 'undefined' ? 'dev' : "2.0.10";
+  static version = typeof "2.0.11" === 'undefined' ? 'dev' : "2.0.11";
   static imports = {
     delta: Delta,
     parchment: Parchment,
@@ -111,6 +111,8 @@ class Quill {
     this.root = this.addContainer('ql-editor');
     this.root.classList.add('ql-blank');
     this.emitter = new Emitter();
+    // document の selectionchange / mousedown / mouseup / click を受け取れるようにする
+    this.emitter.connect(this.container);
     const scrollBlotName = Parchment.ScrollBlot.blotName;
     const ScrollBlot = this.options.registry.query(scrollBlotName);
     if (!ScrollBlot || !('blotName' in ScrollBlot)) {

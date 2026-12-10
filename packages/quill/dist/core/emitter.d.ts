@@ -24,8 +24,9 @@ declare class Emitter extends EventEmitter<string> {
         node: Node;
         handler: Function;
     }[]>;
+    container: Element | null;
     constructor();
-    connect(): void;
+    connect(container?: Element | null): void;
     disconnect(): void;
     emit(...args: unknown[]): boolean;
     handleDOM(event: Event, ...args: unknown[]): void;
